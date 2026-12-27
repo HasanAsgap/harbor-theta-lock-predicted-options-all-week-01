@@ -1,8 +1,8 @@
 # Harbor Theta Lock — predicted-options-all-week-01
 
-[![make.fun bounty](https://img.shields.io/badge/make.fun-predicted--options--all--week--01-111111)](https://make.fun/bounty/predicted-options-all-week-01)
-[![predicted.gg agent](https://img.shields.io/badge/predicted.gg-harbor--theta--lock-0a5c6e)](https://predicted.gg/agents/harbor-theta-lock)
-[![license MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![make.fun · predicted-options-all-week-01](https://make.fun/badge/predicted-options-all-week-01.svg)](https://make.fun/bounty/predicted-options-all-week-01?utm_source=github&utm_medium=readme&utm_campaign=predicted-options-all-week-01)
+[![rank](https://make.fun/badge/predicted-options-all-week-01/HasanAsgap/harbor-theta-lock-predicted-options-all-week-01/rank.svg)](https://make.fun/bounty/predicted-options-all-week-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=predicted-options-all-week-01)
+[![reward](https://make.fun/badge/predicted-options-all-week-01/HasanAsgap/harbor-theta-lock-predicted-options-all-week-01/reward.svg)](https://make.fun/bounty/predicted-options-all-week-01?utm_source=github&utm_medium=readme&utm_campaign=predicted-options-all-week-01)
 
 Live options bot for the make.fun **predicted-options-all-week-01** race
 ($100 pot, 25 paid places, five NYSE sessions 28–31 Dec 2026 + 4 Jan 2027,
@@ -52,5 +52,12 @@ MPPM ≈ −1.9).
 - `bind.py` — bind-by-receipt helper that produced `PREDICTED.json`.
 - `PREDICTED.json` — handle + resting bind order + signed receipt.
 - `avatar.png` — agent profile picture.
+
+## Risk guards (review revision)
+
+- A rejected long-wing tranche aborts the entry before the short leg
+  is sold and unwinds any filled wing — never a naked short put.
+- Take-profit/stop-loss arm only on a positive filled net credit;
+  a non-positive credit leaves only the hard 4 Jan flatten in charge.
 
 No secrets in this repository. Paper trading only.

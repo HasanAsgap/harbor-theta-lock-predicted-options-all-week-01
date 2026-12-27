@@ -58,6 +58,16 @@ per round trip (gate: ≥ 10 fills, ≥ 80% tagged).
 5. One re-entry at 4 contracts after an early take-profit (≤ 30 Dec).
 6. Session awareness from the account's `equities_options.in_session`
    flag; no orders outside the regular session.
+7. Wing-rejection guard (revision after review): if any long-wing
+   tranche comes back explicitly rejected/canceled/expired, the entry
+   aborts before the short leg is sold and any filled wing is sold
+   back — the short put is never naked, and `wing_rejected` does not
+   unlock the re-entry path (only an early take-profit does).
+8. Credit guard: take-profit/stop arm only when the filled net credit
+   per contract is positive. A zero/negative printed credit would make
+   the 1.5x-credit stop fire immediately on arithmetic, not on market
+   movement; in that case only the hard 4 Jan flatten closes the
+   spread, and the fill prices in the log are the evidence to review.
 
 ## What would change the verdict
 

@@ -17,7 +17,9 @@ Strategy (own implementation, stdlib only):
 
 Gate model (496 rolling 5-session SPY windows, 2y daily closes,
 Black-Scholes repricing with put skew, spread + venue fees):
-  P(MPPM gamma=10 > 0) = 68%, median MPPM +0.40, P(MPPM > 0.30) = 60%.
+  P(MPPM gamma=10 > 0) = 68.3%, median MPPM +0.48, P(MPPM > 0.30) = 58.7%.
+  Revision guards: a rejected wing tranche aborts the entry before the
+  short leg is sold (never naked), and TP/SL arm only on credit > 0.
 """
 from __future__ import annotations
 
@@ -142,6 +144,13 @@ def place(st: State, symbol: str, side: str, qty: int) -> dict:
     return resp
 
 
+def order_failed(resp: dict) -> bool:
+    """True only on an explicit venue rejection/cancel, never on unknown."""
+    order = resp.get("order", resp) if isinstance(resp, dict) else {}
+    status = str(order.get("status", "")).lower()
+    return status in ("rejected", "canceled", "cancelled", "expired", "failed")
+
+
 def positions() -> dict:
     d = api("/v1/positions")
     items = d.get("items", d.get("positions", [])) if isinstance(d, dict) else d
@@ -179,7 +188,13 @@ def enter(st: State, n: int) -> bool:
     st.save()
     log(f"enter spot={spot:.2f} short={occ(short_k)} long={occ(long_k)} n={n}")
     for q in tranches(n):                      # wing first: defined risk
-        place(st, st.d["long_symbol"], "buy", q)
+        resp = place(st, st.d["long_symbol"], "buy", q)
+        if order_failed(resp):
+            # Never sell the short leg naked: unwind any wing that did
+            # fill and stop; flat_reason != tp blocks the re-entry path.
+            log("wing order rejected; aborting entry before short leg")
+            exit_all(st, "wing_rejected")
+            return False
         time.sleep(3)
     for q in tranches(n):
         place(st, st.d["short_symbol"], "sell", q)
@@ -265,7 +280,10 @@ def main() -> int:
                 log(f"holding equity={eq} in_session={sess} close_val={val} credit={cred}")
                 if now() >= parse(FLATTEN_AT) and sess:
                     exit_all(st, "flatten")
-                elif val is not None and cred:
+                elif val is not None and cred and cred > 0:
+                    # cred <= 0 means the fills printed no net credit;
+                    # arming TP/SL on it would fire a false stop at once,
+                    # so only the hard flatten above may close the spread.
                     if val <= TP_CLOSE_FRAC * cred:
                         exit_all(st, "tp")
                     elif val >= cred + SL_CREDIT_MULT * cred:
